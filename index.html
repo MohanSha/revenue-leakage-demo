@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Revenue Leakage Detector · Free Stripe billing check</title>
+<meta name="description" content="Try a free Stripe invoice reconciliation sample or compare your own usage and billing files in your browser. No account needed.">
+<style>*{box-sizing:border-box}
+:root{--ink:#182d39;--muted:#566976;--line:#dce3e7;--green:#076e58;--bg:#f3f6f8}
+body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.wrap{width:min(1140px,92%);margin:auto}
+header{background:#112c35;color:white}
+.top,.brand,.private,.title,.actions,.spread,.eyebrow,footer,.find,button,#filters{display:flex;align-items:center;gap:10px}
+.spread,.top,.title,footer{justify-content:space-between}
+.top{height:68px}
+.brand{font-size:17px;font-weight:650;letter-spacing:-.4px}
+.brand svg{width:34px;height:34px}
+.private{color:#abeddb;font-size:13px}
+button svg,.find svg,.private svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.title{margin:38px 0 22px;flex-wrap:wrap;gap:18px}
+.eyebrow{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+.eyebrow span+span{border-left:1px solid #bdcbd1;padding-left:10px}
+#source{color:var(--green)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(27px,4vw,36px);letter-spacing:-1.3px;line-height:1.22;margin-top:6px}
+h2{font-size:19px;letter-spacing:-.5px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:white;border:1px solid #cdd7dd;border-radius:8px;padding:10px 15px;font-weight:600;justify-content:center;white-space:nowrap;gap:7px}
+button:hover{background:#eaf1f2}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+button.primary:hover{background:#005442}
+:focus-visible{outline:3px solid #328cba;outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:22px}
+.card,.sheet,dialog{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 4px #1a303507}
+.card{padding:19px 21px;min-width:0}
+.card:first-child{background:#123e42;color:white;border-color:#123e42}
+.card:first-child small{color:#c3e8dd}
+.card:first-child strong{color:#a6f6d7}
+.card strong{display:block;font-size:clamp(25px,3vw,34px);letter-spacing:-1px;line-height:1.3;margin:9px 0 6px;overflow-wrap:anywhere}
+.card strong.long{font-size:20px}
+.card small,.note,footer,.bottom,#progress,.find{font-size:13px;color:var(--muted)}
+.sheet{overflow:hidden}
+.panel{padding:21px 24px 17px}
+#bar{margin:16px 0 23px;display:flex;height:6px;overflow:hidden;border-radius:6px;gap:3px}
+#bar span{background:#229975}
+#bar .low{background:#d88a34}
+#bar .high{background:#8873c2}
+#bar .gap{background:#94a3b7}
+.filter,#filters,footer{flex-wrap:wrap}
+#filters{gap:4px}
+#filters button{border:none;padding:7px 11px;font-size:13px;color:var(--muted)}
+#filters [aria-pressed="true"]{background:#e2f3ed;color:#085744}
+.find{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.find input{border:0;min-width:0;width:150px}
+.tablebox{overflow:auto}
+table{border-collapse:collapse;font-size:14px;text-align:right;white-space:nowrap;width:100%}
+th,td{padding:14px 16px;border-block:1px solid #e7ecef}
+th{background:#f6f8fa;color:var(--muted);font-size:12px;letter-spacing:.2px;padding-block:10px}
+th:first-child,td:first-child{padding-left:24px;text-align:left}
+th:nth-child(2),td:nth-child(2),td:nth-child(6),th:nth-child(6){text-align:left}
+td:nth-child(2),td:last-child{color:var(--muted)}
+td:last-child{padding-right:24px;font-size:18px}
+tbody tr[data-id]{cursor:pointer}
+tbody tr[data-id]:hover{background:#f4faf7}
+button.link{display:inline;border:none;background:none;color:var(--green);padding:0}
+button.link:hover{text-decoration:underline}
+.pill{display:inline-block;background:#edf1f7;color:#465871;border-radius:6px;font-size:12px;padding:4px 9px;font-weight:600}
+.low{color:#9a4b09}.pill.low{background:#fff1dc}
+.high{color:#6748a1}.pill.high{background:#f1ecfe}
+.match{color:#08684c}.pill.match{background:#e2f6ec}
+.bottom{padding:14px 24px}.bottom button{padding:6px 12px}
+footer{padding:16px 2px 30px}
+dialog{width:min(560px,96vw);padding:24px;color:var(--ink);max-height:94dvh}
+dialog::backdrop{background:#0b233665;backdrop-filter:blur(2px)}
+dialog p{margin:14px 0;color:var(--muted)}
+.close[aria-label]{border:none;font-size:24px;line-height:1;padding:6px}
+.end{justify-content:flex-end;margin-top:20px}
+.file{border-block-start:1px solid var(--line);padding:12px 0}
+.file input{width:100%;font-size:13px}
+.file input::file-selector-button{border:0;background:#edf3f5;color:var(--ink);padding:7px 10px;border-radius:5px;margin-right:10px;cursor:pointer}
+code{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:4px 0 9px}
+summary{cursor:pointer;color:var(--green);font-weight:600}
+#error{color:#9f2727}
+dl{margin:16px 0}dl div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+dd{font-weight:600;text-align:right;overflow-wrap:anywhere}
+#detail-title,#evidence{overflow-wrap:anywhere}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.filter{align-items:stretch}.panel,.bottom{padding:15px}.card{padding:15px}.title{margin-top:24px}}
+@media(max-width:600px){
+.top{height:59px}.brand{font-size:14px;gap:7px}.brand svg{width:26px;height:26px}.private{font-size:11px;gap:5px}
+.cards{gap:9px}.card{padding:12px;font-size:13px}.card small{font-size:12px}.card strong{font-size:23px}
+.title .actions,.find,.find input{width:100%}.title button{flex:1;font-size:13px;padding:10px 7px}
+#progress,.bottom{font-size:12px}#filters button{font-size:12px;padding:6px 8px}
+.bottom button{font-size:12px;padding:6px 9px}.bottom{flex-wrap:wrap}
+th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3),th:nth-child(4),td:nth-child(4),th:nth-child(7),td:nth-child(7){display:none}
+td,th{padding:13px 6px;font-size:12px}td:first-child,th:first-child{padding-left:12px}.pill{font-size:11px;padding:4px 6px}
+.panel .spread:first-child{flex-wrap:wrap}.eyebrow{font-size:11px}dialog{padding:16px}
+}
+[hidden]{display:none!important}
+body{font-size:16px}
+#guide{display:flex;align-items:center;gap:20px;justify-content:space-between;padding:18px 21px;margin:0 0 20px;border:1px solid #cddfed;background:linear-gradient(105deg,#e5f4ef,#edf0fc);border-radius:14px}
+#guide p{font-size:14px;color:#415664;margin-top:3px}
+#guide button{font-size:14px;border:1px solid #bbc7e1;color:#323c80}
+#guide button:hover{background:#f6f6ff}
+#inputs{width:min(630px,96vw)}
+#inputs p{font-size:14px}
+.modes,.pair{display:flex;gap:8px;margin:14px 0}
+.modes button{flex:1;font-size:14px}
+.modes [aria-pressed=true]{background:#e0f5ed;color:#065542;border-color:#299479}
+.pair label{flex:1;font-size:14px;font-weight:600;min-width:0}
+.pair input{display:block;border:1px solid #a7bbc1;border-radius:7px;padding:8px;margin-top:4px;max-width:100%;width:100%}
+#how{margin:14px 0;font-size:14px}
+#how code{display:inline;color:#163d42;font-size:13px}
+#how button+code{display:block;padding:10px;background:#eef3f2}
+.file label,.file button,#filters button,th{font-size:14px}
+#source{letter-spacing:0}
+#guide.imported{display:none}
+@media(max-width:780px){#guide{align-items:start;flex-direction:column;gap:12px;padding:15px}
+#guide button{padding:8px 12px}.pair{flex-direction:column}.eyebrow{flex-wrap:wrap}.actions button{font-size:14px}
+#filters button{font-size:13px}.card{font-size:14px}.file button,.file label{font-size:13px}
+#inputs .spread{flex-wrap:wrap}#import-title{font-size:17px}}
+#inputs .end{position:sticky;bottom:-24px;background:white;padding:12px 0;border-top:1px solid #e4e9eb}
+@media(max-width:600px){#inputs .end{bottom:-16px}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 16v4h16v-4"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+</svg>
+<header><div class="wrap top">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#76e8be"/><path d="M9 12h18M9 18h11M9 24h6m5-1 3 3 6-8" fill="none" stroke="#102e30" stroke-width="3"/></svg>Revenue Leakage Detector</div>
+<div class="private"><svg><use href="#lock"/></svg>Files stay local</div>
+</div></header>
+<main class="wrap">
+<div class="title"><div><div class="eyebrow"><span id="period"></span><span>USD</span><span id="source"></span></div>
+<h1>Usage reconciliation</h1></div>
+<div class="actions"><button id="export"><svg><use href="#download"/></svg>Export report</button>
+<button id="import" class="primary"><svg><use href="#upload"/></svg>Check my data</button></div></div>
+<aside id="guide">
+<div><b id="headline">Do your Stripe invoices match customer usage?</b>
+<p id="subline">Compare monthly overages with your own usage records. Try fictional invoices first, with no sign-up or API key.</p></div>
+<button id="try">Try Stripe sample</button>
+</aside>
+<section class="cards" aria-label="Audit summary" id="cards"></section>
+<section class="sheet">
+<div class="panel"><div class="spread"><h2>Account review</h2><span id="progress"></span></div>
+<div id="bar" aria-hidden="true"></div>
+<div class="spread filter"><div id="filters" role="group" aria-label="Filter by status"></div>
+<label class="find"><svg><use href="#search"/></svg><input id="query" type="search" placeholder="Account or invoice" aria-label="Search account or invoice"></label></div></div>
+<div class="tablebox">
+<table><thead><tr><th>Account</th><th>Invoice</th><th>Expected</th><th>Invoiced</th><th>Difference</th><th>Status</th><th aria-label="Details"></th></tr></thead>
+<tbody id="body"></tbody></table></div>
+<div class="spread bottom"><span id="count" aria-live="polite"></span><div class="actions"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+</section>
+<footer><p>Difference = expected − invoiced. Missing records stay separate. Check discounts and credits before correcting any charge.</p><button id="clear" class="link">Reset to sample</button></footer>
+</main>
+<dialog id="inputs" aria-labelledby="import-title">
+<div class="spread"><h2 id="import-title">Import one closed month</h2><button class="close" aria-label="Close">×</button></div>
+<p>Use one meter, a flat USD rate above the allowance and one row per account. Match account IDs across all three files.</p>
+<div class="modes" role="group" aria-label="Invoice source"><button id="csvMode" aria-pressed="true">Three CSVs</button><button id="stripeMode" aria-pressed="false">Stripe JSON</button></div>
+<div id="stripeFields" hidden>
+<p>Use a complete Stripe API invoice list with all line items. Use the same Stripe customer IDs in both CSVs. The example files work with the values below.</p>
+<div class="pair"><label>UTC service month<input type="month" id="month" value="2026-11"></label><label>Overage price ID<input id="price" value="price_usage" autocomplete="off" spellcheck="false"></label></div>
+</div>
+<details id="how"><summary>Get invoice data from Stripe</summary>
+<p>Already have an invoice list? Select Stripe JSON. Use the API response from <code>GET /v1/invoices</code> with every page included. A Stripe Dashboard invoice totals CSV cannot isolate a single price.</p>
+<p>Alternatively, download the read-only Node.js 20+ exporter. Review the file, then set STRIPE_RESTRICTED_KEY locally using your secret manager with invoice read access. Start with a restricted test key. Never paste keys into this website.</p>
+<button class="link" id="getcli">Download stripe-export.mjs</button>
+<code>node stripe-export.mjs 2026-11 price_usage</code>
+<p>Replace the month and price ID. Live exports require a restricted live key and the extra flag <code>--live</code>. Import the generated invoices CSV with “Three CSVs”. Use Stripe customer IDs as account IDs. Only the exporter contacts Stripe.</p>
+<p>Check invoice coverage. The exporter reads invoices created from the start of the UTC month through the following 31 days after month end. It only counts open, paid or uncollectible invoices with a matching full-month line. Check credits and late invoices separately.</p>
+</details>
+<div id="files"></div>
+<details><summary>Format and limits</summary>
+<p>Use UTF-8 files up to 2 MiB and 10,000 data rows each. Use whole units, a rate with up to six decimals and overage with up to two. Include explicit zeros. Exclude base fees, taxes, credits, discounts, tiers and partial months.</p>
+<p>Use the same units and billing window across files. Each invoice ID must be unique. Missing rows are flagged, never filled with zeros. For a file with no records, keep its header.</p></details>
+<p class="note">Use anonymous IDs where possible. Files stay in this tab. Running a new check replaces previous results and review marks.</p>
+<div id="error" role="alert"></div>
+<div class="actions end"><button class="close">Cancel</button><button class="primary" id="check">Run check</button></div>
+</dialog>
+<dialog id="details" aria-labelledby="detail-title">
+<div class="spread"><h2 id="detail-title"></h2><button class="close" aria-label="Close">×</button></div>
+<div id="evidence"></div>
+<div class="actions end"><button class="close">Close</button><button id="review" class="primary">Mark reviewed</button></div>
+</dialog>
+<script type="module">// Input IDs are safe tokens, numeric fields are scaled integers. Never evaluate cells.
+const fields = {
+  usage: ['account_id', 'period', 'units'],
+  plans: ['account_id', 'period', 'included_units', 'rate_usd'],
+  invoices: ['account_id', 'period', 'invoice_id', 'overage_usd']
+};
+const labels = {
+  low: 'Underbilled', high: 'Overbilled', absent: 'Missing invoice',
+  incomplete: 'Missing data', match: 'Matched'
+};
+const maxBytes = 2 * 1024 * 1024;
+function parseLine(text, location) {
+  // Restricted CSV dialect. All allowed fields are single-line tokens.
+  return text.split(',').map(field => {
+    const cell = field.trim();
+    if (!cell.includes('"')) return cell;
+    if (!/^"[^"]*"$/.test(cell)) throw Error(location + ' — invalid quoting.');
+    return cell.slice(1, -1).trim();
+  });
+}
+function scaled(value, precision) {
+  const [integer, fraction = ''] = value.split('.');
+  if (!/^\d{1,15}(\.\d+)?$/.test(value) || fraction.length > precision) return null;
+  return BigInt(integer + fraction.padEnd(precision, '0'));
+}
+function parse(kind, source, context) {
+  if (typeof source !== 'string' || source.length > maxBytes ||
+      new TextEncoder().encode(source).length > maxBytes) throw Error(kind + ' — provide a CSV up to 2 MiB.');
+  const lines = source.replace(/^\uFEFF/, '').split(/\r\n?|\n/);
+  const columns = parseLine(lines.shift(), kind).map(x => x.toLowerCase());
+  const schema = fields[kind];
+  if (columns.length !== schema.length || schema.some(c => !columns.includes(c))) {
+    throw Error(kind + ' — use exactly these headers: ' + schema.join(', '));
+  }
+  const map = new Map();
+  const invoices = new Set();
+  for (const [i,line] of lines.entries()) {
+    if (!line.trim()) continue;
+    const loc = kind + ' row ' + (i + 2);
+    const fail = message => { throw Error(loc + ' — ' + message); };
+    if (map.size >= 10000) fail('limit of 10,000 rows per file.');
+    const values = parseLine(line, loc);
+    if (values.length !== columns.length) fail('wrong column count.');
+    const row = {};
+    columns.forEach((key,j) => {
+      const value = values[j];
+      if (key.endsWith('_id')) {
+        if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(value)) fail(key + ' must start with a letter or digit. Use only letters, digits, dots, colons, hyphens or underscores.');
+        row[key] = value;
+      } else if (key === 'period') {
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) fail('period must be YYYY-MM.');
+        context.period ??= value;
+        if (value !== context.period) fail('expected ' + context.period + '. Import one month at a time.');
+      } else {
+        const precision = key === 'rate_usd' ? 6 : key === 'overage_usd' ? 2 : 0;
+        row[key] = scaled(value, precision);
+        if (row[key] === null) fail('invalid ' + key + '. Use a nonnegative number with up to ' + precision + ' decimal places and 15 whole digits.');
+      }
+    });
+    if (map.has(row.account_id)) fail('duplicate account. Aggregate to one monthly row per account.');
+    if (row.invoice_id && invoices.has(row.invoice_id)) fail('duplicate invoice ID.');
+    if (row.invoice_id) invoices.add(row.invoice_id);
+    map.set(row.account_id, row);
+  }
+  return map;
+}
+function reconcile(files) {
+  const context = {};
+  const [usage, plans, invoices] = Object.keys(fields).map(k => parse(k, files[k], context));
+  const ids = new Set([...usage.keys(), ...plans.keys(), ...invoices.keys()]);
+  if (!ids.size) throw Error('Add at least one account to run the check.');
+  let under = 0n, over = 0n, missingAmount = 0n, matches = 0, gaps = 0;
+  const rows = Array.from(ids, id => {
+    const u = usage.get(id), p = plans.get(id), invoice = invoices.get(id);
+    const billed = invoice?.overage_usd;
+    const missing = [!u && 'usage', !p && 'plan', !invoice && 'invoice'].filter(Boolean);
+    let extra, expected, delta, status;
+    if (u && p) {
+      extra = u.units > p.included_units ? u.units - p.included_units : 0n;
+      // Millionths of USD to cents. Round half up once, per account.
+      expected = (extra * p.rate_usd + 5000n) / 10000n;
+    }
+    if (!u || !p) {
+      status = 'incomplete';
+      gaps++;
+    } else if (!invoice) {
+      status = 'absent';
+      missingAmount += expected;
+      gaps++;
+    } else {
+      delta = expected - billed;
+      if (delta > 0n) { status = 'low'; under += delta; }
+      else if (delta < 0n) { status = 'high'; over -= delta; }
+      else { status = 'match'; matches++; }
+    }
+    return {id, units:u?.units, included:p?.included_units, rate:p?.rate_usd,
+      invoice:invoice?.invoice_id, billed, extra, expected, delta, status, missing};
+  });
+  const order = Object.keys(labels);
+  rows.sort((a,b) => {
+    const rank = order.indexOf(a.status) - order.indexOf(b.status);
+    if (rank) return rank;
+    const amount = r => r.status === 'high' ? -r.delta : r.delta ?? r.expected ?? 0n;
+    return amount(a) === amount(b) ? a.id.localeCompare(b.id) : amount(a) > amount(b) ? -1 : 1;
+  });
+  return {period:context.period, rows, under, over, matches, gaps, missingAmount};
+}
+function decimal(n, digits=2) {
+  if (n === undefined) return '';
+  const absolute = (n < 0n ? -n : n).toString().padStart(digits + 1, '0');
+  return (n < 0n ? '-' : '') + absolute.slice(0,-digits) + '.' + absolute.slice(-digits);
+}
+function report(audit, reviewed = new Set()) {
+  const lines = ['account_id,period,invoice_id,units,included_units,rate_usd,extra_units,expected_usd,overage_usd,expected_minus_billed_usd,status,missing,reviewed'];
+  for (const r of audit.rows) {
+    lines.push([r.id,audit.period,r.invoice,r.units,r.included,decimal(r.rate,6),r.extra,
+      decimal(r.expected),decimal(r.billed),decimal(r.delta),labels[r.status],r.missing.join(' '),
+      reviewed.has(r.id) ? 'yes' : 'no'].join(','));
+  }
+  return lines.join('\r\n') + '\r\n';
+}
+
+// Map Stripe invoice lists to monthly overage CSV. No Stripe network calls here.
+function monthBounds(month) {
+  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) throw Error('Choose a billing month in YYYY-MM format.');
+  const [year,m] = month.split('-').map(Number);
+  return [Date.UTC(year,m-1,1)/1000, Date.UTC(year,m,1)/1000];
+}
+function stripeID(value, prefix) {
+  const id = typeof value === 'object' ? value?.id : value;
+  if (typeof id !== 'string' || !id.startsWith(prefix) || !/^[A-Za-z0-9_]{5,80}$/.test(id))
+    throw Error('Expected a valid Stripe ' + prefix + ' ID.');
+  return id;
+}
+function listData(list) {
+  if (!Array.isArray(list?.data) || list.has_more !== false)
+    throw Error('Incomplete Stripe list. Include every page of invoices and lines or use the local exporter.');
+  return list.data;
+}
+function stripeInvoices(list, month, price) {
+  const [start,end] = monthBounds(month);
+  stripeID(price,'price_');
+  const rows = ['account_id,period,invoice_id,overage_usd'];
+  const used = new Set(), seen = new Set();
+  let mode, skipped = 0;
+  for (const invoice of listData(list)) {
+    if (invoice?.object !== 'invoice') throw Error('Use a Stripe invoice list with embedded lines.');
+    if (['draft','void'].includes(invoice.status)) { skipped++; continue; }
+    if (!['open','paid','uncollectible'].includes(invoice.status))
+      throw Error('Unrecognized Stripe invoice status.');
+    const id = stripeID(invoice.id,'in_');
+    if (seen.has(id)) throw Error('Duplicate invoice ' + id + '.');
+    seen.add(id);
+    if (typeof invoice.livemode !== 'boolean') throw Error('Missing Stripe test/live mode.');
+    mode ??= invoice.livemode;
+    if (mode !== invoice.livemode) throw Error('Keep Stripe test and live invoices separate.');
+    let matched = false;
+    for (const line of listData(invoice.lines)) {
+      const ref = line?.pricing?.price_details?.price ?? line?.price;
+      if ((ref?.id ?? ref) !== price) continue;
+      const period = line.period;
+      if (!Number.isSafeInteger(period?.start) || !Number.isSafeInteger(period?.end) || period.end < period.start)
+        throw Error('Check the service period on ' + id + '.');
+      if (period.start >= end || period.end < start || (period.end === start && period.start < start)) continue;
+      const details = line.parent?.subscription_item_details ?? line.parent?.invoice_item_details;
+      if (period.start !== start || ![end,end-1].includes(period.end) ||
+          details?.proration || line.proration || line.currency !== 'usd' || invoice.currency !== 'usd' ||
+          line.discount_amounts?.length || line.discounts?.length || line.pretax_credit_amounts?.length ||
+          line.taxes?.some(t=>t.tax_behavior==='inclusive') || line.tax_amounts?.some(t=>t.inclusive) ||
+          !Number.isSafeInteger(line.amount) || line.amount < 0) {
+        throw Error('Review ' + id + '. Only whole UTC months with nonnegative USD charges and no prorations, discounts, credits or inclusive taxes are supported.');
+      }
+      const customer = stripeID(invoice.customer,'cus_');
+      if (used.has(customer)) throw Error('Multiple matching lines for '+customer+'. Reconcile manually before importing CSVs.');
+      used.add(customer);
+      const cents = BigInt(line.amount);
+      rows.push([customer,month,id,String(cents/100n)+'.'+String(cents%100n).padStart(2,'0')].join(','));
+      matched = true;
+    }
+    if (!matched) skipped++;
+  }
+  if (!used.size) throw Error('No finalized Stripe lines match this price and UTC month. Check your price ID and export range.');
+  return {csv:rows.join('\r\n')+'\r\n', count:used.size, skipped, live:mode};
+}
+
+const sample = {"usage":"account_id,period,units\nAC-1042,2026-11,74200\nAC-1056,2026-11,182000\nAC-1071,2026-11,132500\nAC-1102,2026-11,40000\nAC-1128,2026-11,67000\nAC-1140,2026-11,35000\nAC-1166,2026-11,45000\nAC-1181,2026-11,19800\nAC-1201,2026-11,96000\nAC-1232,2026-11,26000\nAC-1270,2026-11,4500\n","plans":"account_id,period,included_units,rate_usd\nAC-1042,2026-11,10000,0.025\nAC-1056,2026-11,50000,0.0042\nAC-1071,2026-11,100000,0.02\nAC-1102,2026-11,20000,0.01\nAC-1128,2026-11,50000,0.02\nAC-1140,2026-11,10000,0.004\nAC-1166,2026-11,50000,0.01\nAC-1181,2026-11,10000,0.005\nAC-1201,2026-11,50000,0.025\nAC-1232,2026-11,20000,0.01\nAC-1270,2026-11,10000,0.03\nAC-1285,2026-11,50000,0.02\n","invoices":"account_id,period,invoice_id,overage_usd\nAC-1042,2026-11,INV-2842,605.00\nAC-1056,2026-11,INV-2856,420.00\nAC-1071,2026-11,INV-2871,400.00\nAC-1102,2026-11,INV-2902,295.00\nAC-1140,2026-11,INV-2940,100\nAC-1166,2026-11,INV-2966,0\nAC-1181,2026-11,INV-2981,49\nAC-1201,2026-11,INV-3001,1150\nAC-1232,2026-11,INV-3032,60\nAC-1270,2026-11,INV-3070,0\nAC-1285,2026-11,INV-3085,260\n"};
+const stripeSample = {"usage":"account_id,period,units\ncus_Orchard,2026-11,38000\ncus_Cedar,2026-11,13000\ncus_Summit,2026-11,15000\ncus_Meadow,2026-11,19000\n","plans":"account_id,period,included_units,rate_usd\ncus_Orchard,2026-11,10000,0.025\ncus_Cedar,2026-11,10000,0.025\ncus_Summit,2026-11,10000,0.025\ncus_Meadow,2026-11,10000,0.025\n","invoices":"{\n  \"object\":\"list\",\"has_more\":false,\"data\":[\n    {\"id\":\"in_Sample1\",\"object\":\"invoice\",\"status\":\"paid\",\"currency\":\"usd\",\"customer\":\"cus_Orchard\",\"livemode\":false,\n     \"lines\":{\"has_more\":false,\"data\":[\n      {\"amount\":19900,\"currency\":\"usd\",\"pricing\":{\"price_details\":{\"price\":\"price_base\"}}},\n      {\"amount\":45000,\"currency\":\"usd\",\"period\":{\"start\":1793491200,\"end\":1796083200},\"pricing\":{\"price_details\":{\"price\":\"price_usage\"}}}\n     ]}},\n    {\"id\":\"in_Sample2\",\"object\":\"invoice\",\"status\":\"open\",\"currency\":\"usd\",\"customer\":\"cus_Cedar\",\"livemode\":false,\n     \"lines\":{\"has_more\":false,\"data\":[\n      {\"amount\":9000,\"currency\":\"usd\",\"period\":{\"start\":1793491200,\"end\":1796083200},\"pricing\":{\"price_details\":{\"price\":\"price_usage\"}}}\n     ]}},\n    {\"id\":\"in_Sample3\",\"object\":\"invoice\",\"status\":\"paid\",\"currency\":\"usd\",\"customer\":\"cus_Summit\",\"livemode\":false,\n     \"lines\":{\"has_more\":false,\"data\":[\n      {\"amount\":12500,\"currency\":\"usd\",\"period\":{\"start\":1793491200,\"end\":1796083200},\"pricing\":{\"price_details\":{\"price\":\"price_usage\"}}}\n     ]}}\n  ]\n}\n"};
+const exporter = "// Map Stripe invoice lists to monthly overage CSV. No Stripe network calls here.\nfunction monthBounds(month) {\n  if (!/^20\\d\\d-(0[1-9]|1[0-2])$/.test(month)) throw Error('Choose a billing month in YYYY-MM format.');\n  const [year,m] = month.split('-').map(Number);\n  return [Date.UTC(year,m-1,1)/1000, Date.UTC(year,m,1)/1000];\n}\nfunction stripeID(value, prefix) {\n  const id = typeof value === 'object' ? value?.id : value;\n  if (typeof id !== 'string' || !id.startsWith(prefix) || !/^[A-Za-z0-9_]{5,80}$/.test(id))\n    throw Error('Expected a valid Stripe ' + prefix + ' ID.');\n  return id;\n}\nfunction listData(list) {\n  if (!Array.isArray(list?.data) || list.has_more !== false)\n    throw Error('Incomplete Stripe list. Include every page of invoices and lines or use the local exporter.');\n  return list.data;\n}\nfunction stripeInvoices(list, month, price) {\n  const [start,end] = monthBounds(month);\n  stripeID(price,'price_');\n  const rows = ['account_id,period,invoice_id,overage_usd'];\n  const used = new Set(), seen = new Set();\n  let mode, skipped = 0;\n  for (const invoice of listData(list)) {\n    if (invoice?.object !== 'invoice') throw Error('Use a Stripe invoice list with embedded lines.');\n    if (['draft','void'].includes(invoice.status)) { skipped++; continue; }\n    if (!['open','paid','uncollectible'].includes(invoice.status))\n      throw Error('Unrecognized Stripe invoice status.');\n    const id = stripeID(invoice.id,'in_');\n    if (seen.has(id)) throw Error('Duplicate invoice ' + id + '.');\n    seen.add(id);\n    if (typeof invoice.livemode !== 'boolean') throw Error('Missing Stripe test/live mode.');\n    mode ??= invoice.livemode;\n    if (mode !== invoice.livemode) throw Error('Keep Stripe test and live invoices separate.');\n    let matched = false;\n    for (const line of listData(invoice.lines)) {\n      const ref = line?.pricing?.price_details?.price ?? line?.price;\n      if ((ref?.id ?? ref) !== price) continue;\n      const period = line.period;\n      if (!Number.isSafeInteger(period?.start) || !Number.isSafeInteger(period?.end) || period.end \u003c period.start)\n        throw Error('Check the service period on ' + id + '.');\n      if (period.start >= end || period.end \u003c start || (period.end === start && period.start \u003c start)) continue;\n      const details = line.parent?.subscription_item_details ?? line.parent?.invoice_item_details;\n      if (period.start !== start || ![end,end-1].includes(period.end) ||\n          details?.proration || line.proration || line.currency !== 'usd' || invoice.currency !== 'usd' ||\n          line.discount_amounts?.length || line.discounts?.length || line.pretax_credit_amounts?.length ||\n          line.taxes?.some(t=>t.tax_behavior==='inclusive') || line.tax_amounts?.some(t=>t.inclusive) ||\n          !Number.isSafeInteger(line.amount) || line.amount \u003c 0) {\n        throw Error('Review ' + id + '. Only whole UTC months with nonnegative USD charges and no prorations, discounts, credits or inclusive taxes are supported.');\n      }\n      const customer = stripeID(invoice.customer,'cus_');\n      if (used.has(customer)) throw Error('Multiple matching lines for '+customer+'. Reconcile manually before importing CSVs.');\n      used.add(customer);\n      const cents = BigInt(line.amount);\n      rows.push([customer,month,id,String(cents/100n)+'.'+String(cents%100n).padStart(2,'0')].join(','));\n      matched = true;\n    }\n    if (!matched) skipped++;\n  }\n  if (!used.size) throw Error('No finalized Stripe lines match this price and UTC month. Check your price ID and export range.');\n  return {csv:rows.join('\\r\\n')+'\\r\\n', count:used.size, skipped, live:mode};\n}\n\n\n\n// The only network path is read-only HTTPS to Stripe. Never follow a response URL.\nexport async function exportStripe({key, month, price, live=false}, request=fetch) {\n  const [start,end] = monthBounds(month);\n  stripeID(price,'price_');\n  if (end > Date.now()/1000) throw Error('Choose a closed UTC month.');\n  if (typeof key !== 'string' || !/^rk_(test|live)_[a-zA-Z0-9]+$/.test(key) ||\n      key.startsWith('rk_live_') !== live) {\n    throw Error('Set STRIPE_RESTRICTED_KEY to a restricted test key. Live keys require --live. Full secret keys are refused.');\n  }\n  async function pages(path,query={}) {\n    const url = new URL('https://api.stripe.com/v1/'+path);\n    url.search = new URLSearchParams({...query,limit:'100'});\n    const rows = [], cursors = new Set();\n    while (true) {\n      let res, page;\n      try {\n        res = await request(url.toString(),{method:'GET',redirect:'error',signal:AbortSignal.timeout(30000),\n          headers:{Authorization:'Bearer '+key,'Stripe-Version':'2025-06-30.basil'}});\n      } catch { throw Error('Stripe request failed. Check the network and try again.'); }\n      if (!res.ok) throw Error('Stripe returned HTTP '+res.status+'. Check invoice read access or retry later. No partial report saved.');\n      try { page = await res.json(); } catch { throw Error('Invalid Stripe response.'); }\n      if (!Array.isArray(page?.data) || typeof page.has_more !== 'boolean') throw Error('Incomplete Stripe response.');\n      rows.push(...page.data);\n      if (rows.length>10000) throw Error('Too many records for a single export.');\n      if (!page.has_more) return {object:'list',data:rows,has_more:false};\n      const cursor = page.data.at(-1)?.id;\n      if (!cursor || cursors.has(cursor)) throw Error('Invalid pagination cursor.');\n      cursors.add(cursor);\n      url.searchParams.set('starting_after',cursor);\n    }\n  }\n  // Allow for invoices raised after the service month closes.\n  const invoices = await pages('invoices',{'created[gte]':String(start),'created[lt]':String(end+31*86400)});\n  for (const inv of invoices.data) {\n    if (inv.livemode !== live) throw Error('Unexpected Stripe account mode.');\n    if (!['draft','void'].includes(inv.status) && inv.lines?.has_more)\n      inv.lines = await pages('invoices/'+stripeID(inv.id,'in_')+'/lines');\n  }\n  return stripeInvoices(invoices,month,price);\n}\n\nimport {writeFile} from 'node:fs/promises';\nconst [month,price,flag,...rest] = process.argv.slice(2);\ntry {\n  if (!month || !price || (flag && flag!=='--live') || rest.length)\n    throw Error('Usage: node stripe-export.mjs YYYY-MM price_ID [--live]');\n  const result = await exportStripe({month, price, live:flag==='--live',key:process.env.STRIPE_RESTRICTED_KEY});\n  const name = 'invoices-'+month+'.csv';\n  await writeFile(name,result.csv,{mode:0o600,flag:'wx'});\n  console.log('Saved '+result.count+' rows to '+name+'. Skipped '+result.skipped+' other invoices. Check that the creation window covered all expected bills.');\n} catch (error) {\n  console.error(error.code==='EEXIST'?'Export already exists. Move it before retrying.':error.message);\n  process.exitCode=1;\n}\n";
+// Bundled by build.mjs with the engine and fictional sample CSVs.
+const $ = id => document.getElementById(id);
+const integer = n => n === undefined ? '—' : n.toLocaleString('en-US');
+const money = n => n === undefined ? '—' : (n < 0n ? '−' : '') + '$' +
+  integer((n < 0n ? -n : n)/100n) + decimal(n).slice(-3);
+const difference = n => (n > 0n ? '+' : '') + money(n);
+const rate = n => n === undefined ? '—' : '$' + decimal(n,6).replace(/0{1,4}$/,'');
+const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pageSize = 10;
+let audit, isSample, page, filter, active, reviewed, stripeMode = false;
+function element(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function download(name, text, type='text/csv') {
+  const link = element('a');
+  link.download = name;
+  link.href = URL.createObjectURL(new Blob([text], {type:type+';charset=utf-8'}));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+function counts(n, noun='account') { return n + ' ' + noun + (n === 1 ? '' : 's'); }
+function start(data, demo, stripeInfo) {
+  audit = data;
+  isSample = demo;
+  active = null;
+  reviewed = new Set();
+  $('query').value = '';
+  filter = 'all';
+  page = 0;
+  const [year,month] = audit.period.split('-');
+  $('period').textContent = months[Number(month)-1] + ' ' + year;
+  $('source').textContent = stripeInfo ? (demo ? 'Stripe sample' : stripeInfo.live ? 'Stripe live export' : 'Stripe test export') : (demo ? 'Sample data' : 'Imported data');
+  $('guide').classList.toggle('imported', !demo && !stripeInfo);
+  $('headline').textContent = stripeInfo ? (demo ? 'Orchard was billed $250 below expected.' : counts(stripeInfo.count)+' with matching Stripe lines') : 'Do your Stripe invoices match customer usage?';
+  $('subline').textContent = stripeInfo ? (demo ? 'Open cus_Orchard to see the calculation. The missing invoice is tracked separately.' : stripeInfo.skipped+' other invoices skipped. Check your export for missing pages, credits and late invoices.') : 'Compare monthly overages with your own usage records. Try fictional invoices first, with no sign-up or API key.';
+  $('try').textContent = stripeInfo ? (demo ? 'See calculation' : 'Check another month') : 'Try Stripe sample';
+  $('try').onclick = stripeInfo ? (demo ? () => openAccount(audit.rows.find(r=>r.id==='cus_Orchard')) : () => $('import').click()) : () => runStripe(stripeSample,'2026-11','price_usage',true);
+  const n = audit.rows.length;
+  const num = k => audit.rows.filter(r => r.status === k).length;
+  const low = num('low'), high = num('high');
+  const cards = [
+    ['Underbilled', money(audit.under), counts(low) + ' below expected'],
+    ['Overbilled', money(audit.over), counts(high) + ' above expected'],
+    ['Incomplete accounts', String(audit.gaps), money(audit.missingAmount) + ' awaiting invoice checks'],
+    ['Matched', audit.matches + ' / ' + n, Math.round(1000*audit.matches/n)/10 + '% of accounts']
+  ];
+  $('cards').replaceChildren();
+  for (const [title,value,caption] of cards) {
+    const card = element('div',undefined,'card');
+    card.append(element('b',title),element('strong',value,value.length>10?'long':''),element('small',caption));
+    $('cards').append(card);
+  }
+  $('bar').replaceChildren();
+  for (const [type,size] of [['low',low],['high',high],['gap',audit.gaps],['match',audit.matches]]) {
+    if (!size) continue;
+    const seg = element('span',undefined,type);
+    seg.style.flexGrow = size;
+    $('bar').append(seg);
+  }
+  render();
+}
+function render() {
+  const pending = r => r.status !== 'match' && !reviewed.has(r.id);
+  const filters = {
+    all:['All', () => true], pending:['To review',pending],
+    low:['Underbilled',r => r.status === 'low'], high:['Overbilled',r => r.status === 'high'],
+    gap:['Missing',r => r.missing.length>0], match:['Matched',r => r.status === 'match']
+  };
+  const total = audit.rows.length - audit.matches;
+  $('progress').textContent = reviewed.size + ' of ' + total + ' flags reviewed';
+  $('filters').replaceChildren();
+  for (const [key,[name,test]] of Object.entries(filters)) {
+    const button = element('button',name + '  ' + audit.rows.filter(test).length);
+    button.setAttribute('aria-pressed',String(key === filter));
+    button.onclick = () => { filter = key; page = 0; render(); $('filters').querySelector('[aria-pressed=true]').focus(); };
+    $('filters').append(button);
+  }
+  const q = $('query').value.trim().toLowerCase();
+  const visible = audit.rows.filter(r => filters[filter][1](r) &&
+    (r.id.toLowerCase().includes(q) || r.invoice?.toLowerCase().includes(q)));
+  page = Math.max(0,Math.min(page, Math.ceil(visible.length/pageSize)-1));
+  const begin = page*pageSize, end = Math.min(begin + pageSize,visible.length);
+  $('body').replaceChildren();
+  for (const row of visible.slice(begin,end)) {
+    const tr = element('tr');
+    tr.dataset.id = row.id;
+    const account = element('td'), link = element('button',row.id,'link');
+    account.append(link);
+    tr.onclick = () => openAccount(row);
+    const status = element('td');
+    status.append(element('span',labels[row.status], 'pill '+row.status));
+    if (reviewed.has(row.id)) status.append(' ✓');
+    tr.append(account,element('td',row.invoice ?? '—'),element('td',money(row.expected)),
+      element('td',money(row.billed)),element('td',difference(row.delta),row.status),status,element('td','›'));
+    $('body').append(tr);
+  }
+  if (!visible.length) {
+    const empty = element('td',q ? 'No matching accounts' : 'No accounts in this group');
+    empty.colSpan = 7;
+    const row = element('tr');
+    row.append(empty);
+    $('body').append(row);
+  }
+  $('count').textContent = visible.length ? (begin+1)+'–'+end+' of '+counts(visible.length) : '0 accounts';
+  $('prev').disabled = !page;
+  $('next').disabled = end >= visible.length;
+}
+function openAccount(row) {
+  active = row.id;
+  $('detail-title').textContent = row.id;
+  const box = $('evidence');
+  box.replaceChildren(element('span',labels[row.status],'pill '+row.status));
+  const list = element('dl');
+  for (const [name,value] of [
+    ['Invoice ID',row.invoice ?? '—'],['Usage',integer(row.units)],['Included units',integer(row.included)],
+    ['Extra units',integer(row.extra)],['Rate per unit',rate(row.rate)],['Expected overage',money(row.expected)],
+    ['Invoiced overage',money(row.billed)],['Difference',difference(row.delta)]
+  ]) {
+    const line = element('div');
+    line.append(element('dt',name), element('dd',value));
+    list.append(line);
+  }
+  box.append(list);
+  if (row.expected !== undefined) {
+    box.append(element('p',integer(row.extra)+' extra units × '+rate(row.rate)+' = '+money(row.expected)+' after rounding.'));
+  }
+  const message = {
+    low:'Check contract discounts, credits and billing cutoffs before adjusting this invoice.',
+    high:'Check for a rate change or an extra charge before issuing a credit.',
+    absent:'Confirm whether the invoice was issued or omitted from the export. This amount is excluded from the totals.',
+    incomplete:'Provide the missing rows and rerun the check. This account is excluded from the totals.',
+    match:'The invoiced overage agrees with the supplied usage and rate.'
+  };
+  box.append(element('p',(row.missing.length ? 'Missing '+row.missing.join(' and ')+'. ' : '')+message[row.status]));
+  $('review').hidden = row.status === 'match';
+  $('review').textContent = reviewed.has(active) ? 'Reopen flag' : 'Mark reviewed';
+  $('details').showModal();
+}
+$('review').onclick = () => {
+  if (reviewed.has(active)) reviewed.delete(active);
+  else reviewed.add(active);
+  $('details').close();
+  render();
+};
+$('query').oninput = () => { page=0; render(); };
+$('prev').onclick = () => { page--; render(); };
+$('next').onclick = () => { page++; render(); };
+$('export').onclick = () => download((isSample?'sample-':'')+'reconciliation-'+audit.period+'.csv',report(audit,reviewed));
+$('clear').onclick = () => start(reconcile(sample),true);
+for (const button of document.querySelectorAll('.close')) button.onclick = () => button.closest('dialog').close();
+function runStripe(input,month,price,demo=false) {
+  let invoices;
+  try { invoices = JSON.parse(input.invoices); }
+  catch { throw Error('Expected a Stripe invoice list in JSON format.'); }
+  const info = stripeInvoices(invoices,month,price);
+  const result = reconcile({...input,invoices:info.csv});
+  if (!result.rows.some(r=>r.delta !== undefined))
+    throw Error('No shared accounts. Match the Stripe customer IDs in usage, plans and invoices.');
+  start(result,demo,info);
+}
+function setMode(stripe) {
+  stripeMode = stripe;
+  $('error').textContent='';
+  $('stripeFields').hidden = !stripe;
+  $('csvMode').setAttribute('aria-pressed',String(!stripe));
+  $('stripeMode').setAttribute('aria-pressed',String(stripe));
+  $('files').replaceChildren();
+  for (const [kind,schema] of Object.entries(fields)) {
+  const json = stripe && kind === 'invoices';
+  const item = element('div',undefined,'file'), line = element('div',undefined,'spread');
+  const label = element('label',kind[0].toUpperCase()+kind.slice(1)+(json?' JSON':' CSV'));
+  const input = element('input');
+  input.type = 'file';
+  input.id = label.htmlFor = 'file-'+kind;
+  input.accept = json ? '.json,application/json' : '.csv,text/csv';
+  const example = element('button','Download example','link');
+  example.onclick = () => download((stripe?'stripe-':'')+kind+(json?'.json':'.csv'),(stripe?stripeSample:sample)[kind],json?'application/json':'text/csv');
+  line.append(label,example);
+  item.append(line,element('code',json?'Stripe invoice list · full UTC month, one overage price':schema.join(',')),input);
+  $('files').append(item);
+}
+}
+$('getcli').onclick=()=>download('stripe-export.mjs',exporter,'text/javascript');
+$('csvMode').onclick=()=>{if(stripeMode)setMode(false)};
+$('stripeMode').onclick=()=>{if(!stripeMode)setMode(true)};
+setMode(false);
+$('import').onclick = () => {
+  $('error').textContent = '';
+  $('inputs').showModal();
+};
+$('inputs').onclose = () => {
+  setMode(false);
+  $('price').value='price_usage';
+  $('month').value='2026-11';
+  $('how').open=false;
+};
+$('check').onclick = async () => {
+  $('check').disabled = true;
+  $('error').textContent = '';
+  try {
+    const files = {};
+    for (const kind of Object.keys(fields)) {
+      const file = $('file-'+kind).files[0];
+      if (!file) throw Error('Choose the '+kind+(stripeMode && kind==='invoices'?' JSON.':' CSV.'));
+      if (file.size > maxBytes) throw Error(kind+' exceeds the 2 MiB limit.');
+      files[kind] = file;
+    }
+    const decoder = new TextDecoder('utf-8',{fatal:true});
+    const sources = {};
+    for (const [key,file] of Object.entries(files)) {
+      try { sources[key] = decoder.decode(await file.arrayBuffer()); }
+      catch { throw Error('Cannot read '+key+'. Save the file as UTF-8 CSV.'); }
+    }
+    if (!$('inputs').open || Object.keys(files).some(k => $('file-'+k).files[0] !== files[k])) return;
+    if (stripeMode) runStripe(sources,$('month').value,$('price').value.trim());
+    else start(reconcile(sources),false);
+    $('inputs').close();
+  } catch (e) { $('error').textContent = e.message; }
+  finally { $('check').disabled = false; }
+};
+start(reconcile(sample),true);
+</script>
+</body></html>
